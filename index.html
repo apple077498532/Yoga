@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<title>Yoga AI Assistant v10.2 (Corrected Alignment)</title>
+<style>
+    :root { 
+        --bg: #fdfcf0; 
+        --line: #b2bec3; 
+        --text: #2d3436;
+        --red: #d63031; 
+        --blue: #0984e3; 
+        --accent: #6c5ce7;
+    }
+    
+    body { 
+        font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif; 
+        background-color: var(--bg); 
+        background-image: linear-gradient(var(--line) 1px, transparent 1px);
+        background-size: 100% 30px;
+        padding: 20px; color: var(--text);
+    }
+
+    .container { max-width: 1100px; margin: 0 auto; }
+
+    /* Chat UI */
+    .chat-container {
+        max-width: 800px; margin: 0 auto 40px auto;
+        display: flex; flex-direction: column; gap: 15px;
+    }
+
+    .ai-box {
+        background: white; padding: 25px; border-radius: 20px;
+        border: 2px solid var(--text); box-shadow: 6px 6px 0 rgba(0,0,0,0.1);
+        position: relative; display: flex; gap: 15px; align-items: flex-start;
+        transition: all 0.3s;
+    }
+    
+    .avatar { font-size: 30px; background: #eee; width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    
+    .ai-text { font-size: 16px; line-height: 1.6; color: #333; }
+    
+    .input-group { position: relative; width: 100%; margin-top: 10px; }
+    input {
+        width: 100%; padding: 15px 25px; border: 2px solid var(--text); 
+        border-radius: 30px; font-size: 16px; outline: none; 
+        box-shadow: 0 4px 10px rgba(0,0,0,0.05); box-sizing: border-box;
+    }
+    input:focus { border-color: var(--accent); }
+    
+    .send-btn {
+        position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+        background: var(--text); color: white; border: none; 
+        width: 40px; height: 40px; border-radius: 50%; cursor: pointer;
+        font-size: 18px; transition: 0.2s;
+    }
+    .send-btn:hover { background: var(--accent); }
+
+    /* Suggestions */
+    .suggestions { display: flex; gap: 10px; margin-top: 10px; justify-content: center; flex-wrap: wrap; }
+    .chip { font-size: 13px; padding: 6px 14px; background: rgba(255,255,255,0.6); border: 1px solid #ccc; border-radius: 15px; cursor: pointer; color: #666; transition: 0.2s; }
+    .chip:hover { background: var(--text); color: white; transform: translateY(-2px); }
+
+    /* Gallery */
+    .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 25px; perspective: 1000px; padding-bottom: 50px; }
+
+    /* Flip Card Styles */
+    .card { background: transparent; width: 100%; height: 320px; perspective: 1000px; cursor: pointer; }
+    
+    .card-inner {
+        position: relative; width: 100%; height: 100%; text-align: center; 
+        transition: transform 0.6s; transform-style: preserve-3d;
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1); border-radius: 12px;
+    }
+    .card:hover .card-inner { transform: rotateY(180deg); }
+
+    .card-front, .card-back {
+        position: absolute; width: 100%; height: 100%;
+        -webkit-backface-visibility: hidden; backface-visibility: hidden;
+        border-radius: 12px; border: 1px solid #ccc; background-color: white;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        padding: 15px; box-sizing: border-box;
+    }
+
+    /* Front */
+    .card-front canvas { margin-bottom: 10px; filter: contrast(120%); }
+    .pose-name { font-size: 22px; font-weight: 800; margin-bottom: 4px; }
+    .pose-en { font-size: 13px; color: #888; font-style: italic; margin-bottom: 8px; }
+    .tags-row { display: flex; gap: 5px; justify-content: center; flex-wrap: wrap; }
+    .mini-tag { font-size: 11px; background: #eee; padding: 3px 8px; border-radius: 4px; color: #555; }
+    .hint-icon { position: absolute; bottom: 10px; right: 10px; color: #ccc; font-size: 14px; }
+
+    /* Back */
+    .card-back { transform: rotateY(180deg); background-color: #fffdf2; align-items: flex-start; text-align: left; border: 2px solid var(--text); padding: 20px; }
+    
+    .muscle-group { margin-bottom: 12px; width: 100%; }
+    .m-title { font-size: 15px; font-weight: bold; margin-bottom: 5px; display: flex; align-items: center; color: #2d3436; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; display: inline-block;}
+    .dot.red { background: var(--red); } .dot.blue { background: var(--blue); }
+    .m-list { font-size: 14px; padding-left: 16px; margin: 0; line-height: 1.5; color: #444; list-style: disc; }
+    .note { font-size: 13px; color: #636e72; border-top: 1px dashed #ccc; padding-top: 8px; margin-top: auto; width: 100%; font-style: italic; line-height: 1.4; }
+    
+    .count-badge { position: absolute; top: -10px; right: -10px; background: var(--accent); color: white; padding: 5px 10px; border-radius: 20px; font-size: 12px; font-weight: bold; display: none; }
+</style>
+</head>
+<body>
+
+<div class="container">
+    
+    <div class="chat-container">
+        <div class="ai-box">
+            <div class="count-badge" id="countBadge">0</div>
+            <div class="avatar">🧘‍♀️</div>
+            <div class="ai-text" id="aiResponse">
+                Namaste！我是你的智能瑜伽助教。<br>
+                我已重新校正了<b>「幻椅式」</b>的解剖圖，強調了<b>屈髖與重心後移</b>。<br>
+                試著搜尋：<b>「全部體式」</b>、<b>「幻椅式」</b>或<b>「大腿力量」</b>。
+            </div>
+        </div>
+        
+        <div class="input-group">
+            <input type="text" id="userInput" placeholder="輸入需求..." onkeydown="if(event.key==='Enter') processIntent()">
+            <button class="send-btn" onclick="processIntent()">→</button>
+        </div>
+
+        <div class="suggestions">
+            <span class="chip" onclick="quickAsk('全部體式')">📚 全部體式</span>
+            <span class="chip" onclick="quickAsk('幻椅式')">⚡ 幻椅式(新)</span>
+            <span class="chip" onclick="quickAsk('初學者')">🔰 初學者</span>
+            <span class="chip" onclick="quickAsk('坐骨神經痛')">⚡ 坐骨神經痛</span>
+            <span class="chip" onclick="quickAsk('心情焦慮')">😰 心情焦慮</span>
+        </div>
+    </div>
+
+    <div id="gallery" class="gallery"></div>
+</div>
+
+<script>
+    // ==========================================
+    // 1. 完整醫學級體式資料庫
+    // ==========================================
+    const poses = [
+        // 站立基礎
+        { id: 'tadasana', name: '山式', en: 'Tadasana', tags: ['基礎', '站立'], kw: '初學者 體態 駝背 簡單', engage: ['股四頭肌上提', '核心微收'], stretch: ['脊柱延展'], note: '醫學: 矯正骨盆前傾的基礎，避免膝蓋鎖死。', draw: ctx => stick(ctx, 60,25, [[60,32],[60,65]], [[60,65],[55,105]], [[60,65],[65,105]], [[60,40],[40,65]], [[60,40],[80,65]]) },
+        { id: 'tree', name: '樹式', en: 'Vrksasana', tags: ['平衡', '專注'], kw: '焦慮 壓力 初學者 專注力', engage: ['臀中肌', '核心'], stretch: ['內收肌', '腹股溝'], note: '心理: 提升專注力，幫助平復焦慮情緒。', draw: ctx => stick(ctx, 60,25, [[60,32],[60,65]], [[60,65],[60,105]], [[60,65],[80,60],[60,55]], [[60,40],[40,20],[60,10]], [[60,40],[80,20],[60,10]]) },
+        
+        // --- 修正後的幻椅式 (Chair Pose) ---
+        { 
+            id: 'chair', 
+            name: '幻椅式', 
+            en: 'Utkatasana', 
+            tags: ['核心', '腿部', '力量'], 
+            kw: '馬甲線 大腿 臀部 屈髖', 
+            engage: ['股四頭肌 (屈膝)', '髂腰肌 (屈髖)', '豎脊肌'], 
+            stretch: ['跟腱 (比目魚肌)', '背闊肌'], 
+            note: '正位修正: 像坐在一張隱形椅子上。必須深度的「屈髖」將臀部向後送，重心在腳跟，上半身自然前傾但胸口上提，呈現閃電狀。', 
+            draw: ctx => stick(ctx, 80,20, [[80,30],[50,60]], [[50,60],[80,75],[80,105]], null, [[80,35],[105,10]], null) 
+            // 繪圖邏輯: 頭(80,20) -> 軀幹斜線(80,30 to 50,60) -> 臀部(50,60) -> 大腿前伸(50,60 to 80,75) -> 小腿垂直(80,75 to 80,105) -> 手臂上舉
+        },
+        
+        // 戰士系列
+        { id: 'warrior1', name: '戰士一式', en: 'Virabhadrasana I', tags: ['力量', '站立'], kw: '大腿 臀部 勇氣', engage: ['股四頭肌', '臀大肌'], stretch: ['髂腰肌', '小腿'], note: '順位: 骨盆需轉正，避免腰椎壓力。', draw: ctx => stick(ctx, 60,20, [[60,27],[60,60]], [[60,60],[90,85],[90,105]], [[60,60],[30,100]], [[60,40],[60,10]], null) },
+        { id: 'warrior2', name: '戰士二式', en: 'Virabhadrasana II', tags: ['開髖', '力量'], kw: '內收肌 耐力 專注', engage: ['股四頭肌', '手臂'], stretch: ['大腿內側', '胸肌'], note: '膝蓋: 前膝對齊第二腳趾，防止內扣。', draw: ctx => stick(ctx, 60,25, [[60,32],[60,60]], [[60,60],[90,80],[90,105]], [[60,60],[30,100]], [[20,40],[100,40]], null) },
+        { id: 'warrior3', name: '戰士三式', en: 'Virabhadrasana III', tags: ['平衡', '核心'], kw: '臀大肌 背肌 難度', engage: ['背部豎脊肌', '支撐腿'], stretch: ['腿後側'], note: '進階: 強化背部與臀部鏈條。', draw: ctx => stick(ctx, 85,45, [[80,45],[50,45]], [[50,45],[50,100]], [[50,45],[10,45]], [[80,45],[100,45]], null) },
+        
+        // 站立變化
+        { id: 'triangle', name: '三角式', en: 'Trikonasana', tags: ['側彎', '拉伸'], kw: '腰痛 側腰 腿後側', engage: ['股四頭肌', '腹斜肌'], stretch: ['腘繩肌', '腰方肌'], note: '治療: 緩解腰酸背痛的經典體式。', draw: ctx => stick(ctx, 75,35, [[72,45],[50,70]], [[50,70],[90,105]], [[50,70],[20,105]], [[72,45],[72,10]], [[72,45],[72,80]]) },
+        { id: 'side_angle', name: '側角伸展', en: 'Parsvakonasana', tags: ['開髖', '側彎'], kw: '側腰 腿力', engage: ['腿部力量', '核心'], stretch: ['體側線', '腹股溝'], note: '能量: 創造從腳跟到指尖的一條直線。', draw: ctx => stick(ctx, 80,40, [[75,45],[50,70]], [[50,70],[90,90],[90,105]], [[50,70],[20,100]], [[75,45],[100,20]], [[75,45],[75,90]]) },
+
+        // 前彎與下犬
+        { id: 'uttanasana', name: '站立前彎', en: 'Uttanasana', tags: ['前彎', '腿後側'], kw: '拉筋 放鬆 坐骨神經', engage: ['股四頭肌'], stretch: ['腘繩肌', '背部'], note: '原理: 啟動大腿前側以放鬆後側 (交互抑制)。', draw: ctx => stick(ctx, 60,70, [[60,40],[60,65]], [[60,40],[60,100]], null, [[60,65],[65,95]], null) },
+        { id: 'downdog', name: '下犬式', en: 'Adho Mukha', tags: ['全身', '肩頸', '基礎'], kw: '小腿 背部 手臂', engage: ['前鋸肌', '大腿前側'], stretch: ['身體後表線', '腋下'], note: '檢測: 若背拱起，請屈膝優先延展脊柱。', draw: ctx => stick(ctx, 45,70, [[50,40],[25,95]], [[50,40],[80,95]], null, [[25,95],[50,40]], null) },
+
+        // 坐姿與開髖
+        { id: 'butterfly', name: '束角式', en: 'Baddha Konasana', tags: ['開髖', '修復'], kw: '生理期 經痛 骨盆 初學者', engage: ['背部挺直'], stretch: ['內收肌', '腹股溝'], note: '女性: 促進骨盆血液循環，緩解經痛。', draw: ctx => stick(ctx, 60,45, [[60,52],[60,80]], [[60,80],[35,70],[35,90]], [[60,80],[85,70],[85,90]], [[60,60],[60,85]], null) },
+        { id: 'pigeon', name: '鴿子式', en: 'Pigeon', tags: ['開髖', '下背'], kw: '坐骨神經痛 梨狀肌 臀部', engage: ['骨盆底肌'], stretch: ['梨狀肌', '髂腰肌'], note: '療癒: 釋放深層情緒與坐骨神經壓力。', draw: ctx => stick(ctx, 85,35, [[85,42],[70,85]], [[70,85],[40,85]], [[70,85],[110,85]], [[80,60],[65,90]], null) },
+        { id: 'seated_twist', name: '坐姿扭轉', en: 'Ardha Matsyendrasana', tags: ['扭轉', '脊柱'], kw: '消化 排毒 腰痛', engage: ['腹斜肌'], stretch: ['臀中肌', '脊柱韌帶'], note: '消化: 按摩腹部內臟，幫助腸胃蠕動。', draw: ctx => stick(ctx, 60,30, [[60,37],[60,75]], [[60,75],[85,75],[85,95]], [[60,75],[35,85]], [[60,50],[80,60]], [[60,50],[30,60]]) },
+        { id: 'cowface', name: '牛面式', en: 'Gomukhasana', tags: ['肩頸', '開髖'], kw: '五十肩 手臂 坐骨神經', engage: ['背肌'], stretch: ['三頭肌', '臀外側'], note: '肩頸: 若手扣不到，請使用毛巾輔助。', draw: ctx => stick(ctx, 60,30, [[60,37],[60,75]], [[60,75],[45,90]], [[60,75],[75,90]], [[60,45],[80,25],[60,15]], [[60,45],[40,60],[60,55]]) },
+        { id: 'lizard', name: '龍式', en: 'Lizard', tags: ['開髖', '大腿'], kw: '久坐 髖屈肌 劈腿', engage: ['後腿蹬直'], stretch: ['髂腰肌', '腹股溝'], note: '久坐族: 強力拉伸緊繃的髖屈肌。', draw: ctx => stick(ctx, 95,65, [[95,72],[50,70]], [[50,70],[20,90]], [[70,70],[70,95],[100,95]], [[80,75],[80,95]], null) },
+
+        // 後彎
+        { id: 'cobra', name: '眼鏡蛇式', en: 'Cobra', tags: ['後彎', '背部'], kw: '駝背 圓肩 開胸 初學者', engage: ['豎脊肌', '臀肌'], stretch: ['腹部', '胸肌'], note: '測試: 手離開地面，確認是用背肌在發力。', draw: ctx => stick(ctx, 85,45, [[85,50],[60,90]], [[60,90],[20,95]], null, [[70,75],[70,95]], null) },
+        { id: 'camel', name: '駱駝式', en: 'Ustrasana', tags: ['後彎', '情緒'], kw: '心情 憂鬱 能量 開胸', engage: ['臀大肌', '大腿'], stretch: ['身體前側', '喉嚨'], note: '情緒: 打開心輪，釋放壓抑的情緒。', draw: ctx => stick(ctx, 45,30, [[45,38],[55,70]], [[55,70],[55,100],[80,100]], null, [[50,50],[75,95]], null) },
+        { id: 'wheel', name: '輪式', en: 'Urdhva Dhanurasana', tags: ['後彎', '進階'], kw: '能量 手臂 挑戰', engage: ['背肌', '腿力', '手臂'], stretch: ['腋下', '腹部'], note: '安全: 大腿內旋夾緊，保護薦髂關節。', draw: ctx => { ctx.beginPath(); ctx.arc(50,80,7,0,Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.moveTo(20,100); ctx.lineTo(30,90); ctx.quadraticCurveTo(60,20,90,90); ctx.lineTo(100,100); ctx.stroke(); } },
+        { id: 'bridge', name: '橋式', en: 'Setu Bandhasana', tags: ['後彎', '臀部'], kw: '凱格爾 骨盆底 初學者', engage: ['臀大肌', '腿後側'], stretch: ['大腿前側', '胸腔'], note: '基礎: 建立後彎基礎，強化臀腿。', draw: ctx => { ctx.beginPath(); ctx.arc(20,80,7,0,Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.moveTo(25,85); ctx.lineTo(40,85); ctx.lineTo(70,60); ctx.lineTo(90,80); ctx.lineTo(90,100); ctx.stroke(); } },
+
+        // 核心與倒立
+        { id: 'boat', name: '船式', en: 'Navasana', tags: ['核心', '腹部'], kw: '馬甲線 肚子 瘦身', engage: ['髂腰肌', '腹直肌'], stretch: ['腿後側'], note: '核心: 保持背部挺直，不要拱背。', draw: ctx => stick(ctx, 40,35, [[40,42],[60,90]], [[60,90],[90,35]], null, [[50,60],[80,50]], null) },
+        { id: 'plank', name: '斜板式', en: 'Plank', tags: ['核心', '手臂'], kw: '全身燃脂 腹肌', engage: ['核心', '肩胛穩定'], stretch: ['腳跟'], note: '順位: 從頭到腳跟呈一直線，不塌腰。', draw: ctx => stick(ctx, 90,50, [[90,55],[30,70]], [[30,70],[10,80]], null, [[80,55],[80,90]], null) },
+        { id: 'shoulderstand', name: '肩倒立', en: 'Sarvangasana', tags: ['倒立', '修復'], kw: '失眠 血液循環 水腫', engage: ['核心', '內收肌'], stretch: ['頸後側'], note: '禁忌: 生理期、高血壓、頸椎傷者勿做。', draw: ctx => stick(ctx, 60,90, [[60,85],[60,40]], [[60,40],[60,10]], null, [[60,60],[40,90]], [[60,60],[80,90]]) },
+        { id: 'plow', name: '犁式', en: 'Halasana', tags: ['倒立', '脊柱'], kw: '背痛 頸椎 放鬆', engage: ['腹部'], stretch: ['背部全經絡'], note: '放鬆: 極佳的背部與神經系統放鬆動作。', draw: ctx => stick(ctx, 70,90, [[70,85],[70,40]], [[70,40],[20,80]], null, [[70,60],[90,90]], null) },
+
+        // 修復
+        { id: 'catcow', name: '貓牛式', en: 'Cat-Cow', tags: ['暖身', '脊柱'], kw: '背痛 僵硬 靈活', engage: ['腹肌'], stretch: ['背部', '頸部'], note: '日常: 喚醒脊柱的最佳晨間練習。', draw: ctx => { ctx.moveTo(30,90); ctx.lineTo(30,60); ctx.lineTo(90,60); ctx.lineTo(90,90); ctx.stroke(); ctx.beginPath(); ctx.moveTo(30,60); ctx.quadraticCurveTo(60,90,90,60); ctx.stroke(); ctx.beginPath(); ctx.arc(90,60,7,0,Math.PI*2); ctx.fill(); } },
+        { id: 'child', name: '嬰兒式', en: 'Balasana', tags: ['修復', '放鬆'], kw: '累 壓力 睡前 初學者', engage: ['無'], stretch: ['下背', '臀部'], note: '安全港: 感到疲憊時，隨時回到這裡。', draw: ctx => { ctx.arc(85,85,7,0,Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.moveTo(30,85); ctx.quadraticCurveTo(50,60,85,85); ctx.stroke(); ctx.moveTo(30,85); ctx.lineTo(80,95); ctx.stroke(); } },
+        { id: 'savasana', name: '大休息', en: 'Savasana', tags: ['修復', '冥想'], kw: '睡覺 結束 壓力', engage: ['無'], stretch: ['全身'], note: '整合: 吸收練習能量，啟動自癒力。', draw: ctx => { ctx.arc(20,80,7,0,Math.PI*2); ctx.fill(); ctx.beginPath(); ctx.moveTo(25,85); ctx.lineTo(100,85); ctx.stroke(); ctx.moveTo(35,85); ctx.lineTo(45,95); ctx.stroke(); } }
+    ];
+
+    // ==========================================
+    // 2. 老師大腦與邏輯
+    // ==========================================
+    function processIntent() {
+        const input = document.getElementById('userInput').value.trim().toLowerCase();
+        if (!input) return;
+
+        const textEl = document.getElementById('aiResponse');
+        const badge = document.getElementById('countBadge');
+        
+        // 規則 1: 全量指令
+        const allKeywords = ['全部', '所有', '清單', 'all', 'list', 'everything'];
+        if (allKeywords.some(k => input.includes(k))) {
+            textEl.innerHTML = `沒問題！這是我的<b>完整教學筆記</b>，共收錄了 ${poses.length} 個體式。<br>你可以滑動查看，或點擊卡片翻面學習解剖細節。`;
+            renderGallery(poses);
+            return;
+        }
+
+        // 規則 2: 情境映射
+        const mappings = [
+            {
+                keys: ['坐骨', '屁股痛', '梨狀肌', '腿麻'],
+                filter: p => p.kw.includes('坐骨') || p.name.includes('鴿') || p.name.includes('牛面') || p.name.includes('穿針'),
+                msg: "聽起來你有<b>「坐骨神經」</b>困擾。這通常是梨狀肌太緊繃壓迫神經。為你精選了<b>開髖與臀部伸展</b>的序列："
+            },
+            {
+                keys: ['心情', '鬱悶', '煩', '焦慮', '壓力', '累'],
+                filter: p => p.kw.includes('焦慮') || p.tags.includes('後彎') || p.tags.includes('修復'),
+                msg: "心情不好嗎？深呼吸。<b>後彎</b>可以打開心輪提振能量，<b>修復體式</b>能安撫神經。試試這些："
+            },
+            {
+                keys: ['生理期', '經痛', '月經', '大姨媽'],
+                filter: p => p.kw.includes('生理期') || (p.tags.includes('修復') && !p.tags.includes('倒立')),
+                msg: "生理期要溫柔對待自己。我們<b>避免倒立</b>，多做<b>骨盆開展</b>與修復動作，幫助經血順暢排出："
+            },
+            {
+                keys: ['初學者', '新手', '簡單', '入門'],
+                filter: p => p.kw.includes('初學者') || p.tags.includes('基礎'),
+                msg: "歡迎進入瑜伽世界！我們從<b>根基體式</b>開始，這些動作安全且有效，建立身體覺知："
+            },
+            {
+                keys: ['核心', '肚子', '瘦', '馬甲線'],
+                filter: p => p.tags.includes('核心') || p.kw.includes('馬甲線'),
+                msg: "想要核心力量？太棒了！核心是保護腰椎的關鍵。準備好燃燒腹部脂肪了嗎？"
+            },
+            {
+                keys: ['肩', '頸', '脖子', '酸', '駝背'],
+                filter: p => p.kw.includes('駝背') || p.tags.includes('肩頸') || p.name.includes('貓牛'),
+                msg: "肩頸僵硬是現代人的通病。我們來做一些<b>開肩與脊柱靈活</b>的動作，記得動作要慢："
+            },
+            {
+                keys: ['幻椅', '大腿', '腿力'],
+                filter: p => p.name.includes('幻椅'),
+                msg: "想練<b>幻椅式</b>？請注意：這個動作是「屈髖」與「屈膝」，像坐閃電一樣，重心在腳跟！"
+            }
+        ];
+
+        for (let map of mappings) {
+            if (map.keys.some(k => input.includes(k))) {
+                const results = poses.filter(map.filter);
+                textEl.innerHTML = map.msg;
+                renderGallery(results);
+                return;
+            }
+        }
+
+        // 規則 3: 一般關鍵字搜尋
+        const results = poses.filter(p => 
+            p.name.includes(input) || 
+            p.kw.includes(input) || 
+            p.tags.some(t => t.includes(input)) ||
+            p.engage.some(e => e.includes(input))
+        );
+
+        if (results.length > 0) {
+            textEl.innerHTML = `收到！為你找到了 ${results.length} 個關於<b>「${input}」</b>的體式：`;
+            renderGallery(results);
+        } else {
+            textEl.innerHTML = `🤔 嗯...我暫時沒找到關於「${input}」的體式。試試換個說法，比如<b>「背痛」</b>、<b>「核心」</b>或直接看<b>「全部」</b>？`;
+            renderGallery([]); 
+        }
+    }
+
+    function quickAsk(text) {
+        document.getElementById('userInput').value = text;
+        processIntent();
+    }
+
+    // ==========================================
+    // 3. 渲染引擎
+    // ==========================================
+    function stick(ctx, hx, hy, body, leg1, leg2, arm1, arm2) {
+        ctx.strokeStyle = "#2d3436"; ctx.lineWidth = 3;
+        ctx.lineCap = "round"; ctx.lineJoin = "round";
+        ctx.beginPath(); ctx.arc(hx, hy, 7, 0, Math.PI*2); ctx.fill();
+        const d = (pts) => {
+            if(!pts) return;
+            ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+            for(let i=1; i<pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+            ctx.stroke();
+        };
+        d(body); d(leg1); d(leg2); d(arm1); d(arm2);
+    }
+
+    function renderGallery(list) {
+        const gallery = document.getElementById('gallery');
+        const badge = document.getElementById('countBadge');
+        
+        gallery.innerHTML = '';
+        badge.style.display = list.length > 0 ? 'block' : 'none';
+        badge.innerText = list.length;
+
+        list.forEach(pose => {
+            const card = document.createElement('div');
+            card.className = 'card';
+            
+            // Front
+            const front = document.createElement('div');
+            front.className = 'card-front';
+            const cvs = document.createElement('canvas');
+            cvs.width = 120; cvs.height = 110;
+            
+            const tagsHTML = pose.tags.map(t => `<span class="mini-tag">${t}</span>`).join('');
+            front.innerHTML = `<div class="pose-name">${pose.name}</div><div class="pose-en">${pose.en}</div><div class="tags-row">${tagsHTML}</div><div class="hint-icon">↻ 解剖</div>`;
+            front.insertBefore(cvs, front.children[2]);
+
+            // Back
+            const back = document.createElement('div');
+            back.className = 'card-back';
+            const listHTML = (t, l, c) => `<div class="muscle-group"><div class="m-title"><span class="dot ${c}"></span>${t}</div><ul class="m-list">${l.map(i=>`<li>${i}</li>`).join('')}</ul></div>`;
+            back.innerHTML = `${listHTML('啟動 (用力)', pose.engage, 'red')}${listHTML('拉伸 (放鬆)', pose.stretch, 'blue')}<div class="note">⚕️ ${pose.note}</div>`;
+
+            const inner = document.createElement('div');
+            inner.className = 'card-inner';
+            inner.appendChild(front); inner.appendChild(back);
+            card.appendChild(inner); gallery.appendChild(card);
+
+            setTimeout(() => { if(pose.draw) pose.draw(cvs.getContext('2d')); }, 0);
+        });
+    }
+
+    // Init
+    renderGallery(poses);
+
+</script>
+
+</body>
+</html>
